@@ -357,16 +357,16 @@ int propagate_umount(struct list_head *list)
 	return 0;
 }
 
-int propagate_remount(struct mount *mnt) {
+int propagate_remount(struct mount *mnt)
+{
 	struct mount *m;
 	struct super_block *sb = mnt->mnt.mnt_sb;
-	int ret = 0;
 
+	/* A single slave (often zygote) must receive the new gid and mask too. */
 	if (sb->s_op->copy_mnt_data) {
-		for (m = first_slave(mnt); m->mnt_slave.next != &mnt->mnt_slave_list; m = next_slave(m)) {
+		list_for_each_entry(m, &mnt->mnt_slave_list, mnt_slave)
 			sb->s_op->copy_mnt_data(m->mnt.data, mnt->mnt.data);
-		}
 	}
 
-	return ret;
+	return 0;
 }
