@@ -3310,6 +3310,73 @@ static long binder_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		binder_free_thread(proc, thread);
 		thread = NULL;
 		break;
+	case BINDER_GET_NODE_DEBUG_INFO: {
+		struct binder_node_debug_info info = { 0 };
+		binder_uintptr_t cursor;
+		struct rb_node *n;
+		struct binder_node *next = NULL;
+
+		if (get_user(cursor, (binder_uintptr_t __user *)ubuf)) {
+			ret = -EFAULT;
+			goto err;
+		}
+		/* The driver mutex protects proc->nodes. Return only this
+		 * caller's nodes, strictly after the previous pointer. */
+		n = proc->nodes.rb_node;
+		while (n) {
+			struct binder_node *node = rb_entry(n, struct binder_node, rb_node);
+
+			if (node->ptr > cursor) {
+				next = node;
+				n = n->rb_left;
+			} else {
+				n = n->rb_right;
+			}
+		}
+		if (next) {
+			info.ptr = next->ptr;
+			info.cookie = next->cookie;
+			info.has_strong_ref = next->has_strong_ref;
+			info.has_weak_ref = next->has_weak_ref;
+		}
+		if (copy_to_user(ubuf, &info, sizeof(info))) {
+			ret = -EFAULT;
+			goto err;
+		}
+		break;
+	}
+	case BINDER_GET_NODE_INFO_FOR_REF: {
+		struct binder_node_info_for_ref info;
+		struct binder_ref *ref;
+
+		/* Only the manager of this Binder context may query counts. */
+		if (!context->binder_context_mgr_node ||
+		    context->binder_context_mgr_node->proc != proc) {
+			ret = -EPERM;
+			goto err;
+		}
+		if (copy_from_user(&info, ubuf, sizeof(info))) {
+			ret = -EFAULT;
+			goto err;
+		}
+		if (info.strong_count || info.weak_count || info.reserved1 ||
+		    info.reserved2 || info.reserved3) {
+			ret = -EINVAL;
+			goto err;
+		}
+		ref = binder_get_ref(proc, info.handle, true);
+		if (!ref) {
+			ret = -EINVAL;
+			goto err;
+		}
+		info.strong_count = ref->node->local_strong_refs +
+				    ref->node->internal_strong_refs;
+		if (copy_to_user(ubuf, &info, sizeof(info))) {
+			ret = -EFAULT;
+			goto err;
+		}
+		break;
+	}
 	case BINDER_VERSION:
 		if (size != sizeof(struct binder_version)) {
 			ret = -EINVAL;
