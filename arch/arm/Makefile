@@ -311,11 +311,8 @@ ifeq ($(CONFIG_ARCH_RHEA_BX),y)
 	ln -fsn $(srctree)/arch/arm/mach-rhea/include/mach/rdb_Bx $(srctree)/arch/arm/mach-rhea/include/mach/rdb
 endif
 
-ifeq ($(CONFIG_ARCH_HAWAII),y)
-	$(Q)echo "Creating rdb link for Hawaii"; \
-	ln -fsn $(srctree)/arch/arm/mach-hawaii/include/mach/rdb_A0 $(srctree)/arch/arm/mach-hawaii/include/mach/rdb
-endif
-
+# Hawaii already ships mach/rdb as a populated directory. Creating a
+# nested rdb_A0 symlink here breaks Android's read-only source builds.
 ifeq ($(CONFIG_ARCH_JAVA),y)
 	$(Q)echo "Creating rdb link for Java"; \
 	ln -fsn $(srctree)/arch/arm/mach-java/include/mach/rdb_A1 $(srctree)/arch/arm/mach-java/include/mach/rdb
