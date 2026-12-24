@@ -866,6 +866,7 @@ void key_replace_session_keyring(void)
 	new->cap_permitted	= old->cap_permitted;
 	new->cap_effective	= old->cap_effective;
 	new->cap_bset		= old->cap_bset;
+	new->cap_ambient	= old->cap_ambient;
 
 	new->jit_keyring	= old->jit_keyring;
 	new->thread_keyring	= key_get(old->thread_keyring);
